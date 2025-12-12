@@ -2,9 +2,11 @@ package com.parkmind.autofinder.data.local
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
-@Entity(tableName = "parking_events")
+@Entity(tableName = "parking_events", indices = [Index(value = ["time"], name = "index_parking_events_time")])
 data class ParkingEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val lat: Double,
@@ -24,11 +26,17 @@ interface ParkingDao {
     suspend fun insert(event: ParkingEntity)
 }
 
-@Database(entities = [ParkingEntity::class], version = 1, exportSchema = false)
+@Database(entities = [ParkingEntity::class], version = 2, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun parkingDao(): ParkingDao
 
     companion object {
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_parking_events_time ON parking_events(time)")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -38,7 +46,9 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "parkmind.db"
-                ).build()
+                )
+                .addMigrations(MIGRATION_1_2)
+                .build()
                 INSTANCE = instance
                 instance
             }
