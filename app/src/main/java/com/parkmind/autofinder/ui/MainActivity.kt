@@ -89,6 +89,9 @@ fun HomeScreen(app: ParkMindApp) {
         initialPermissionLauncher.launch(initialPermissions.toTypedArray())
     }
 
+    // Bolt: Memoize SimpleDateFormat to avoid expensive re-allocation during recomposition
+    val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(title = { Text("ParkMind Auto Finder") })
@@ -137,7 +140,7 @@ fun HomeScreen(app: ParkMindApp) {
                     if (lastParking != null) {
                         Text("Lat: ${lastParking!!.latitude}", style = MaterialTheme.typography.bodyLarge)
                         Text("Lon: ${lastParking!!.longitude}", style = MaterialTheme.typography.bodyLarge)
-                        Text("Time: ${SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date(lastParking!!.timestamp))}", style = MaterialTheme.typography.bodySmall)
+                        Text("Time: ${dateFormat.format(Date(lastParking!!.timestamp))}", style = MaterialTheme.typography.bodySmall)
 
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(onClick = {
@@ -159,8 +162,11 @@ fun HomeScreen(app: ParkMindApp) {
             Text("History", style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.Start))
 
             LazyColumn {
-                items(history) { event ->
-                    HistoryItem(event)
+                items(
+                    items = history,
+                    key = { it.id } // Bolt: Add key to avoid unnecessary recompositions
+                ) { event ->
+                    HistoryItem(event, dateFormat)
                 }
             }
         }
@@ -177,8 +183,7 @@ fun startParkingService(context: android.content.Context) {
 }
 
 @Composable
-fun HistoryItem(event: CarParkEvent) {
-    val dateFormat = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
+fun HistoryItem(event: CarParkEvent, dateFormat: SimpleDateFormat) {
     ListItem(
         headlineContent = { Text("Parked at ${String.format("%.4f", event.latitude)}, ...") },
         supportingContent = { Text(dateFormat.format(Date(event.timestamp))) }
