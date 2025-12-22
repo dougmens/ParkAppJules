@@ -22,7 +22,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.parkmind.autofinder.ParkMindApp
 import com.parkmind.autofinder.background.ParkingMonitorService
 import com.parkmind.autofinder.domain.model.CarParkEvent
-import java.text.SimpleDateFormat
+import java.time.format.DateTimeFormatter
+import java.time.Instant
+import java.time.ZoneId
 import java.util.*
 
 class MainActivity : ComponentActivity() {
@@ -130,6 +132,12 @@ fun HomeScreen(app: ParkMindApp) {
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
             ) {
+                // Performance: Reusing DateTimeFormatter to avoid expensive SimpleDateFormat creation on every composition
+                val formatter = remember {
+                    DateTimeFormatter.ofPattern("MMM dd, HH:mm", Locale.getDefault())
+                        .withZone(ZoneId.systemDefault())
+                }
+
                 Column(modifier = Modifier.padding(24.dp)) {
                     Text("Latest Car Location", style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(8.dp))
@@ -137,7 +145,7 @@ fun HomeScreen(app: ParkMindApp) {
                     if (lastParking != null) {
                         Text("Lat: ${lastParking!!.latitude}", style = MaterialTheme.typography.bodyLarge)
                         Text("Lon: ${lastParking!!.longitude}", style = MaterialTheme.typography.bodyLarge)
-                        Text("Time: ${SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date(lastParking!!.timestamp))}", style = MaterialTheme.typography.bodySmall)
+                        Text("Time: ${formatter.format(Instant.ofEpochMilli(lastParking!!.timestamp))}", style = MaterialTheme.typography.bodySmall)
 
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(onClick = {
@@ -158,9 +166,18 @@ fun HomeScreen(app: ParkMindApp) {
             Spacer(modifier = Modifier.height(24.dp))
             Text("History", style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.Start))
 
+            // Reuse the same formatter for history items
+            val historyFormatter = remember {
+                DateTimeFormatter.ofPattern("MMM dd, HH:mm", Locale.getDefault())
+                    .withZone(ZoneId.systemDefault())
+            }
+
             LazyColumn {
-                items(history) { event ->
-                    HistoryItem(event)
+                items(
+                    items = history,
+                    key = { it.id } // Performance: Stable keys prevent unnecessary recompositions
+                ) { event ->
+                    HistoryItem(event, historyFormatter)
                 }
             }
         }
@@ -177,11 +194,10 @@ fun startParkingService(context: android.content.Context) {
 }
 
 @Composable
-fun HistoryItem(event: CarParkEvent) {
-    val dateFormat = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
+fun HistoryItem(event: CarParkEvent, formatter: DateTimeFormatter) {
     ListItem(
         headlineContent = { Text("Parked at ${String.format("%.4f", event.latitude)}, ...") },
-        supportingContent = { Text(dateFormat.format(Date(event.timestamp))) }
+        supportingContent = { Text(formatter.format(Instant.ofEpochMilli(event.timestamp))) }
     )
     Divider()
 }
