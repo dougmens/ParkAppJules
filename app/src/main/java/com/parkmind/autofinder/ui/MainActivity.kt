@@ -22,7 +22,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.parkmind.autofinder.ParkMindApp
 import com.parkmind.autofinder.background.ParkingMonitorService
 import com.parkmind.autofinder.domain.model.CarParkEvent
-import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.*
 
 class MainActivity : ComponentActivity() {
@@ -48,6 +50,12 @@ fun HomeScreen(app: ParkMindApp) {
 
     // State to track if we should show the background permission rationale/button
     var showBackgroundPermissionButton by remember { mutableStateOf(false) }
+
+    // Optimization: DateFormatter
+    val formatter = remember {
+        DateTimeFormatter.ofPattern("MMM dd, HH:mm")
+            .withZone(ZoneId.systemDefault())
+    }
 
     // 1. Initial Permission Request (Foreground + Activity + Notification)
     val initialPermissions = remember {
@@ -137,7 +145,7 @@ fun HomeScreen(app: ParkMindApp) {
                     if (lastParking != null) {
                         Text("Lat: ${lastParking!!.latitude}", style = MaterialTheme.typography.bodyLarge)
                         Text("Lon: ${lastParking!!.longitude}", style = MaterialTheme.typography.bodyLarge)
-                        Text("Time: ${SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date(lastParking!!.timestamp))}", style = MaterialTheme.typography.bodySmall)
+                        Text("Time: ${formatter.format(Instant.ofEpochMilli(lastParking!!.timestamp))}", style = MaterialTheme.typography.bodySmall)
 
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(onClick = {
@@ -159,8 +167,9 @@ fun HomeScreen(app: ParkMindApp) {
             Text("History", style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.Start))
 
             LazyColumn {
-                items(history) { event ->
-                    HistoryItem(event)
+                // Optimization: Use keys for better performance during list updates
+                items(history, key = { it.id }) { event ->
+                    HistoryItem(event, formatter)
                 }
             }
         }
@@ -177,11 +186,10 @@ fun startParkingService(context: android.content.Context) {
 }
 
 @Composable
-fun HistoryItem(event: CarParkEvent) {
-    val dateFormat = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
+fun HistoryItem(event: CarParkEvent, formatter: DateTimeFormatter) {
     ListItem(
         headlineContent = { Text("Parked at ${String.format("%.4f", event.latitude)}, ...") },
-        supportingContent = { Text(dateFormat.format(Date(event.timestamp))) }
+        supportingContent = { Text(formatter.format(Instant.ofEpochMilli(event.timestamp))) }
     )
     Divider()
 }
