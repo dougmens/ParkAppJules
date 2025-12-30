@@ -1,0 +1,3 @@
+## 2024-05-23 - [Jetpack Compose List Optimization]
+**Learning:** `LazyColumn` performance degrades significantly when item keys are missing, especially with complex item content. Instantiating formatters (like `SimpleDateFormat` or even `DateTimeFormatter`) inside the item composable causes unnecessary object allocation during every scroll or recomposition.
+**Action:** Always provide stable keys for `LazyColumn` items using `key = { it.id }`. Instantiate formatters once in a parent scope using `remember` and pass them down, or use a `static`/`object` formatter if locale/timezone awareness allows.
