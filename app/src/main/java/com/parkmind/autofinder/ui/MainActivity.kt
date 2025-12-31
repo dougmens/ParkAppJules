@@ -159,7 +159,10 @@ fun HomeScreen(app: ParkMindApp) {
             Text("History", style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.Start))
 
             LazyColumn {
-                items(history) { event ->
+                items(
+                    items = history,
+                    key = { it.id }
+                ) { event ->
                     HistoryItem(event)
                 }
             }
