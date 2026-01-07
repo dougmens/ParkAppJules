@@ -137,7 +137,9 @@ fun HomeScreen(app: ParkMindApp) {
                     if (lastParking != null) {
                         Text("Lat: ${lastParking!!.latitude}", style = MaterialTheme.typography.bodyLarge)
                         Text("Lon: ${lastParking!!.longitude}", style = MaterialTheme.typography.bodyLarge)
-                        Text("Time: ${SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date(lastParking!!.timestamp))}", style = MaterialTheme.typography.bodySmall)
+                        // Optimization: Memoize SimpleDateFormat to avoid recreating it on every recomposition.
+                        val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+                        Text("Time: ${dateFormat.format(Date(lastParking!!.timestamp))}", style = MaterialTheme.typography.bodySmall)
 
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(onClick = {
@@ -159,7 +161,11 @@ fun HomeScreen(app: ParkMindApp) {
             Text("History", style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.Start))
 
             LazyColumn {
-                items(history) { event ->
+                // Optimization: Use keys to avoid unnecessary recompositions when list changes.
+                items(
+                    items = history,
+                    key = { it.id }
+                ) { event ->
                     HistoryItem(event)
                 }
             }
@@ -178,7 +184,8 @@ fun startParkingService(context: android.content.Context) {
 
 @Composable
 fun HistoryItem(event: CarParkEvent) {
-    val dateFormat = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
+    // Optimization: Memoize SimpleDateFormat to avoid recreation.
+    val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
     ListItem(
         headlineContent = { Text("Parked at ${String.format("%.4f", event.latitude)}, ...") },
         supportingContent = { Text(dateFormat.format(Date(event.timestamp))) }
