@@ -159,7 +159,8 @@ fun HomeScreen(app: ParkMindApp) {
             Text("History", style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.Start))
 
             LazyColumn {
-                items(history) { event ->
+                // PERFORMANCE: Use key to optimize list updates and prevent unnecessary recompositions
+                items(items = history, key = { it.id }) { event ->
                     HistoryItem(event)
                 }
             }
@@ -178,7 +179,8 @@ fun startParkingService(context: android.content.Context) {
 
 @Composable
 fun HistoryItem(event: CarParkEvent) {
-    val dateFormat = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
+    // PERFORMANCE: Memoize SimpleDateFormat to avoid expensive instantiation on every recomposition
+    val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
     ListItem(
         headlineContent = { Text("Parked at ${String.format("%.4f", event.latitude)}, ...") },
         supportingContent = { Text(dateFormat.format(Date(event.timestamp))) }
