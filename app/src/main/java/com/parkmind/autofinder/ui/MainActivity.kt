@@ -135,9 +135,10 @@ fun HomeScreen(app: ParkMindApp) {
                     Spacer(modifier = Modifier.height(8.dp))
 
                     if (lastParking != null) {
+                        val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
                         Text("Lat: ${lastParking!!.latitude}", style = MaterialTheme.typography.bodyLarge)
                         Text("Lon: ${lastParking!!.longitude}", style = MaterialTheme.typography.bodyLarge)
-                        Text("Time: ${SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date(lastParking!!.timestamp))}", style = MaterialTheme.typography.bodySmall)
+                        Text("Time: ${dateFormat.format(Date(lastParking!!.timestamp))}", style = MaterialTheme.typography.bodySmall)
 
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(onClick = {
@@ -159,7 +160,7 @@ fun HomeScreen(app: ParkMindApp) {
             Text("History", style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.Start))
 
             LazyColumn {
-                items(history) { event ->
+                items(history, key = { it.id }) { event ->
                     HistoryItem(event)
                 }
             }
@@ -178,7 +179,7 @@ fun startParkingService(context: android.content.Context) {
 
 @Composable
 fun HistoryItem(event: CarParkEvent) {
-    val dateFormat = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
+    val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
     ListItem(
         headlineContent = { Text("Parked at ${String.format("%.4f", event.latitude)}, ...") },
         supportingContent = { Text(dateFormat.format(Date(event.timestamp))) }
