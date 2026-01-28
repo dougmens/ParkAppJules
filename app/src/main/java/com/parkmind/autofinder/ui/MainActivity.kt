@@ -46,6 +46,9 @@ fun HomeScreen(app: ParkMindApp) {
     val lastParking by viewModel.lastParking.collectAsState()
     val history by viewModel.history.collectAsState()
 
+    // Optimization: Cache SimpleDateFormat to avoid expensive recreation on every recomposition
+    val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+
     // State to track if we should show the background permission rationale/button
     var showBackgroundPermissionButton by remember { mutableStateOf(false) }
 
@@ -137,7 +140,7 @@ fun HomeScreen(app: ParkMindApp) {
                     if (lastParking != null) {
                         Text("Lat: ${lastParking!!.latitude}", style = MaterialTheme.typography.bodyLarge)
                         Text("Lon: ${lastParking!!.longitude}", style = MaterialTheme.typography.bodyLarge)
-                        Text("Time: ${SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date(lastParking!!.timestamp))}", style = MaterialTheme.typography.bodySmall)
+                        Text("Time: ${dateFormat.format(Date(lastParking!!.timestamp))}", style = MaterialTheme.typography.bodySmall)
 
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(onClick = {
@@ -159,7 +162,8 @@ fun HomeScreen(app: ParkMindApp) {
             Text("History", style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.Start))
 
             LazyColumn {
-                items(history) { event ->
+                // Optimization: Use stable key to prevent unnecessary recompositions
+                items(history, key = { it.id }) { event ->
                     HistoryItem(event)
                 }
             }
@@ -178,7 +182,8 @@ fun startParkingService(context: android.content.Context) {
 
 @Composable
 fun HistoryItem(event: CarParkEvent) {
-    val dateFormat = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
+    // Optimization: Cache SimpleDateFormat to avoid expensive recreation
+    val dateFormat = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
     ListItem(
         headlineContent = { Text("Parked at ${String.format("%.4f", event.latitude)}, ...") },
         supportingContent = { Text(dateFormat.format(Date(event.timestamp))) }
